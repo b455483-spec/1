@@ -1,0 +1,49 @@
+import cv2
+import numpy as np
+
+def kaleidoscope(frame, slices=8):
+    h, w, _ = frame.shape
+    center = (w // 2, h // 2)
+
+    # 取畫面的一半當作基底
+    mask = np.zeros_like(frame)
+    pts = np.array([
+        center,
+        (w, 0),
+        (w, h)
+    ])
+    cv2.fillConvexPoly(mask, pts, (255, 255, 255))
+    slice_img = cv2.bitwise_and(frame, mask)
+
+    result = np.zeros_like(frame)
+
+    angle = 360 // slices
+    for i in range(slices):
+        M = cv2.getRotationMatrix2D(center, i * angle, 1.0)
+        rotated = cv2.warpAffine(slice_img, M, (w, h))
+        result = cv2.add(result, rotated)
+
+        # 加鏡射效果
+        flipped = cv2.flip(rotated, 1)
+        result = cv2.add(result, flipped)
+
+    return result
+
+
+cap = cv2.VideoCapture(0)
+
+while True:
+    ret, frame = cap.read()
+    if not ret:
+        break
+
+    frame = cv2.flip(frame, 1)
+    effect = kaleidoscope(frame, slices=10)
+
+    cv2.imshow("Kaleidoscope Hand Magic", effect)
+
+    if cv2.waitKey(1) & 0xFF == 27:  # 按 ESC 離開
+        break
+
+cap.release()
+cv2.destroyAllWindows()
